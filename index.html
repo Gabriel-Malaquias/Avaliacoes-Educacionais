@@ -628,6 +628,11 @@ for registro in data_lake_bruto:
     async function submitExam(forcedBySecurity) {
         if (examSubmitted) return;
 
+        if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("COLE_AQUI")) {
+            alert("Erro de configuração: a URL do Google Apps Script não foi inserida no código.");
+            return;
+        }
+
         const submitBtn = document.getElementById("submit-btn");
         const errorFeedback = document.getElementById("error-feedback");
         errorFeedback.style.display = "none";
@@ -657,20 +662,15 @@ for registro in data_lake_bruto:
         };
 
         try {
-            // text/plain evita preflight OPTIONS do CORS no Google Apps Script
-            const response = await fetch(APPS_SCRIPT_URL, {
+            // mode: 'no-cors' permite o envio POST ao Google Apps Script sem bloqueio no redirecionamento 302
+            await fetch(APPS_SCRIPT_URL, {
                 method: "POST",
+                mode: "no-cors",
                 headers: {
                     "Content-Type": "text/plain;charset=utf-8"
                 },
                 body: JSON.stringify(payload)
             });
-
-            const result = await response.json();
-
-            if (result.status !== "ok") {
-                throw new Error(result.mensagem || "Erro ao processar no servidor.");
-            }
 
             examSubmitted = true;
             clearInterval(timerInterval);
@@ -681,11 +681,10 @@ for registro in data_lake_bruto:
                 submitBtn.disabled = false;
                 submitBtn.textContent = "Tentar Enviar Novamente";
             }
-            errorFeedback.textContent = "Não foi possível conectar ao servidor de envio. Verifique sua internet e clique em 'Tentar Enviar Novamente'.";
+            errorFeedback.textContent = "Sem conexão com a internet. Verifique sua rede e clique em 'Tentar Enviar Novamente'.";
             errorFeedback.style.display = "block";
         }
     }
-
     function showNeutralConfirmation(forced) {
         examScreen.classList.add("hidden");
         resultScreen.classList.remove("hidden");

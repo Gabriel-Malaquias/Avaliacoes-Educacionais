@@ -106,6 +106,7 @@
             cursor: pointer;
             transition: background-color 0.2s;
             text-align: center;
+            text-decoration: none;
         }
 
         .btn:hover {
@@ -159,7 +160,7 @@
         .badge-dificil { background: #fee2e2; color: #991b1b; }
 
         .question-card {
-            user-select: none; /* Impede seleção de texto para cópia */
+            user-select: none;
             -webkit-user-select: none;
         }
 
@@ -310,7 +311,7 @@
 
     <!-- TELA 3: CONFIRMAÇÃO DE ENVIO -->
     <div id="result-screen" class="card hidden" style="text-align: center;">
-        <h2 style="color: var(--success); margin-bottom: 12px;">Avaliação Enviada com Sucesso!</h2>
+        <h2 id="result-title" style="color: var(--success); margin-bottom: 12px;">Avaliação Processada!</h2>
         <p id="result-summary" style="margin-bottom: 16px;"></p>
         <div id="receipt-box" style="background: #f8fafc; padding: 16px; border-radius: 8px; text-align: left; font-size: 0.9rem; border: 1px solid var(--border);"></div>
     </div>
@@ -326,6 +327,11 @@
 </div>
 
 <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DO E-MAIL DO DOCENTE (ALTERE PARA O SEU GMAIL PESSOAL)
+    // =========================================================================
+    const DOCENTE_EMAIL = "seu.email@gmail.com";
+
     // =========================================================================
     // BANCO DE QUESTÕES (12 QUESTÕES INTERCALADAS: FÁCIL, MÉDIO, DIFÍCIL)
     // =========================================================================
@@ -509,7 +515,6 @@ for registro in data_lake_bruto:
     const resultScreen = document.getElementById("result-screen");
     const questionsContainer = document.getElementById("questions-container");
 
-    // Renderiza as questões na tela
     function renderQuestions() {
         questionsContainer.innerHTML = "";
         questions.forEach((q) => {
@@ -566,7 +571,6 @@ for registro in data_lake_bruto:
         return div.innerHTML;
     }
 
-    // Login do aluno
     document.getElementById("login-form").addEventListener("submit", function (e) {
         e.preventDefault();
         studentName = document.getElementById("student-name").value.trim();
@@ -598,8 +602,6 @@ for registro in data_lake_bruto:
 
     // =========================================================================
     // SEGURANÇA ANTI-COLA EXCLUSIVA PARA TROCA DE ABA / OCULTAÇÃO DE PÁGINA
-    // Usa estritamente document.visibilityState === 'hidden' (Page Visibility API).
-    // Notificações do SO, alertas de bateria ou pop-ups não disparam este evento.
     // =========================================================================
     document.addEventListener("visibilitychange", function () {
         if (!examStarted || examSubmitted) return;
@@ -619,14 +621,12 @@ for registro in data_lake_bruto:
                     `Esta é a sua <strong>1ª advertência</strong>. Caso saia da aba novamente, a avaliação será encerrada e enviada automaticamente ao docente.`;
                 document.getElementById("warning-modal").style.display = "flex";
             } else {
-                // 2ª violação: encerra e envia imediatamente
                 document.getElementById("warning-modal").style.display = "none";
                 submitExam(true);
             }
         }
     });
 
-    // Bloqueia apenas atalhos de cópia/recorte de enunciados sem interferir no sistema
     document.addEventListener("copy", function (e) {
         if (examStarted && !examSubmitted) {
             e.preventDefault();
@@ -638,7 +638,7 @@ for registro in data_lake_bruto:
     }
 
     // =========================================================================
-    // ENVIO DA AVALIAÇÃO PARA gabriel.rodrigues@unidesc.edu.br (GITHUB PAGES)
+    // ENVIO DA AVALIAÇÃO COM TIMEOUT E FALLBACK GARANTIDO (GITHUB PAGES)
     // =========================================================================
     document.getElementById("exam-form").addEventListener("submit", function (e) {
         e.preventDefault();
@@ -653,7 +653,7 @@ for registro in data_lake_bruto:
         const submitBtn = document.getElementById("submit-btn");
         if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.textContent = "Enviando respostas ao docente...";
+            submitBtn.textContent = "Processando envio...";
         }
 
         let correctCount = 0;
@@ -664,7 +664,7 @@ for registro in data_lake_bruto:
         reportLines.push(`Aluno: ${studentName}`);
         reportLines.push(`E-mail do Aluno: ${studentEmail}`);
         reportLines.push(`Data/Hora de Envio: ${new Date().toLocaleString("pt-BR")}`);
-        reportLines.push(`Status de Envio: ${forcedBySecurity ? "ENCERRADA AUTOMATICAMENTE POR VIOLAÇÃO DE ABA (2/2)" : "FINALIZADA NORMALMENTE PELO ALUNO"}`);
+        reportLines.push(`Status: ${forcedBySecurity ? "ENCERRADA POR VIOLAÇÃO DE ABA (2/2)" : "FINALIZADA PELO ALUNO"}`);
         reportLines.push(`Ocorrências de Saída de Aba: ${tabViolations} (${violationLogs.length > 0 ? violationLogs.join(" | ") : "Nenhuma"})`);
         reportLines.push(`--------------------------------------------------\n`);
 
@@ -675,81 +675,127 @@ for registro in data_lake_bruto:
                 const isCorrect = studentAns === q.answer;
                 if (isCorrect) correctCount++;
 
-                reportLines.push(`Questão ${q.id} [${q.difficulty} - Objetiva]:`);
-                reportLines.push(`   Resposta do Aluno: ${studentAns} | Gabarito: ${q.answer} -> ${isCorrect ? "CORRETA" : "INCORRETA"}`);
+                reportLines.push(`Questão ${q.id} [${q.difficulty}]: Resp: ${studentAns} | Gabarito: ${q.answer} (${isCorrect ? "OK" : "X"})`);
             } else {
                 const textarea = document.querySelector(`textarea[name="q_${q.id}"]`);
                 const essayAns = textarea && textarea.value.trim() ? textarea.value.trim() : "NÃO RESPONDIDA";
-                reportLines.push(`\nQuestão ${q.id} [${q.difficulty} - Discursiva]:`);
-                reportLines.push(`   Enunciado: ${q.text}`);
-                reportLines.push(`   Resposta do Aluno:\n   "${essayAns}"`);
+                reportLines.push(`\nQuestão ${q.id} [${q.difficulty} - Discursiva]:\n${essayAns}`);
             }
         });
 
-        const scoreSummary = `Acertos nas questões objetivas: ${correctCount} de ${totalMcq} (aguardando correção das 2 discursivas pelo docente).`;
+        const scoreSummary = `Objetivas: ${correctCount}/${totalMcq} acertos.`;
         reportLines.unshift(scoreSummary + "\n");
-
         const fullReportText = reportLines.join("\n");
 
-        // Envio via FormSubmit (compatível com hospedagem estática GitHub Pages)
-        const payload = {
-            _subject: `Prova Big Data - ${studentName} (${correctCount}/${totalMcq} obj.)`,
+        const fields = {
+            _subject: `Prova Big Data - ${studentName} (${correctCount}/${totalMcq})`,
             _replyto: studentEmail,
             _template: "box",
             _captcha: "false",
             Aluno: studentName,
             Email_Aluno: studentEmail,
             Nota_Objetivas: `${correctCount} de ${totalMcq}`,
-            Seguranca_AntiCola: forcedBySecurity
-                ? `BLOQUEADA POR SAÍDA DE ABA (${violationLogs.join(", ")})`
-                : `Normal (${tabViolations} alerta(s))`,
-            Relatorio_Completo: fullReportText
+            Seguranca: forcedBySecurity ? `BLOQUEADA (${violationLogs.join(", ")})` : `Normal (${tabViolations} alerta(s))`,
+            Relatorio: fullReportText
         };
 
+        // Timeout rígido de 6 segundos para jamais travar o botão
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+
+        let ajaxSuccess = false;
+        let errorReason = "";
+
         try {
-            const response = await fetch("https://formsubmit.co/ajax/gabriel.rodrigues@unidesc.edu.br", {
+            const response = await fetch(`https://formsubmit.co/ajax/${DOCENTE_EMAIL}`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     "Accept": "application/json"
                 },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(fields),
+                signal: controller.signal
             });
 
-            if (!response.ok) {
-                throw new Error("Falha no envio HTTP");
-            }
+            clearTimeout(timeoutId);
+            const data = await response.json();
 
-            showConfirmationScreen(forcedBySecurity, correctCount, totalMcq, fullReportText, true);
-        } catch (error) {
-            // Fallback caso o aluno esteja com bloqueador de rede para o endpoint AJAX
-            showConfirmationScreen(forcedBySecurity, correctCount, totalMcq, fullReportText, false);
+            if (response.ok && (data.success === "true" || data.success === true)) {
+                ajaxSuccess = true;
+            } else {
+                errorReason = data.message || "Ativação pendente no e-mail do docente.";
+            }
+        } catch (err) {
+            clearTimeout(timeoutId);
+            errorReason = err.name === "AbortError"
+                ? "Tempo limite excedido (rede lenta ou bloqueio)."
+                : "Falha de conexão com servidor de envio.";
+            // Dispara envio alternativo via POST nativo em iframe oculto
+            sendViaHiddenForm(fields);
         }
+
+        showConfirmationScreen(forcedBySecurity, correctCount, totalMcq, fullReportText, ajaxSuccess, errorReason);
     }
 
-    function showConfirmationScreen(forced, correctCount, totalMcq, reportText, sentOk) {
+    function sendViaHiddenForm(fields) {
+        const iframeName = "hidden_submit_frame";
+        let iframe = document.getElementById(iframeName);
+        if (!iframe) {
+            iframe = document.createElement("iframe");
+            iframe.id = iframeName;
+            iframe.name = iframeName;
+            iframe.style.display = "none";
+            document.body.appendChild(iframe);
+        }
+
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = `https://formsubmit.co/${DOCENTE_EMAIL}`;
+        form.target = iframeName;
+
+        for (const [key, value] of Object.entries(fields)) {
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = key;
+            input.value = value;
+            form.appendChild(input);
+        }
+
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    function showConfirmationScreen(forced, correctCount, totalMcq, reportText, sentOk, errorReason) {
         examScreen.classList.add("hidden");
         resultScreen.classList.remove("hidden");
 
+        const titleEl = document.getElementById("result-title");
         const summaryEl = document.getElementById("result-summary");
-        if (forced) {
-            summaryEl.innerHTML = `<strong style="color: var(--danger);">A avaliação foi encerrada automaticamente após a 2ª saída de aba.</strong><br>` +
-                `Suas respostas registradas até o momento foram encaminhadas para <strong>gabriel.rodrigues@unidesc.edu.br</strong>.`;
-        } else if (sentOk) {
-            summaryEl.innerHTML = `Parabéns, <strong>${escapeHtml(studentName)}</strong>! Suas respostas foram enviadas com sucesso para o e-mail do docente (<strong>gabriel.rodrigues@unidesc.edu.br</strong>).`;
+        const mailtoLink = `mailto:${DOCENTE_EMAIL}?subject=${encodeURIComponent("Prova Big Data - " + studentName)}&body=${encodeURIComponent(reportText)}`;
+
+        if (sentOk) {
+            titleEl.textContent = "Avaliação Enviada com Sucesso!";
+            titleEl.style.color = "var(--success)";
+            summaryEl.innerHTML = `O relatório completo foi encaminhado automaticamente para <strong>${DOCENTE_EMAIL}</strong>.`;
         } else {
-            const mailtoLink = `mailto:gabriel.rodrigues@unidesc.edu.br?subject=${encodeURIComponent("Prova Big Data - " + studentName)}&body=${encodeURIComponent(reportText)}`;
-            summaryEl.innerHTML = `<strong style="color: var(--warning);">Houve uma instabilidade na rede ao enviar automaticamente.</strong><br>` +
-                `Clique no botão abaixo para concluir o envio pelo seu aplicativo de e-mail:<br><br>` +
-                `<a href="${mailtoLink}" class="btn" style="max-width: 320px;">Enviar E-mail Manualmente</a>`;
+            titleEl.textContent = "Ação Necessária para Concluir o Envio";
+            titleEl.style.color = "var(--warning)";
+            summaryEl.innerHTML = `<strong>Motivo:</strong> ${escapeHtml(errorReason)}<br>` +
+                `Clique no botão abaixo para disparar a prova pelo seu aplicativo de e-mail:<br><br>` +
+                `<a href="${mailtoLink}" class="btn" style="max-width: 340px; margin-bottom: 10px;">Abrir E-mail e Enviar Prova</a>`;
         }
 
         document.getElementById("receipt-box").innerHTML = `
-            <strong>Comprovante de Entrega:</strong><br>
+            <strong>Comprovante da Avaliação:</strong><br>
             • <strong>Aluno:</strong> ${escapeHtml(studentName)} (${escapeHtml(studentEmail)})<br>
-            • <strong>Desempenho Preliminar (Objetivas):</strong> ${correctCount} de ${totalMcq} questões corretas<br>
-            • <strong>Questões Discursivas (11 e 12):</strong> Enviadas para correção manual do docente<br>
-            • <strong>Registro de Integridade:</strong> ${tabViolations} ocorrência(s) de troca de aba
+            • <strong>Objetivas:</strong> ${correctCount} de ${totalMcq} acertos<br>
+            • <strong>Discursivas:</strong> 2 questões registradas<br>
+            • <strong>Saídas de aba:</strong> ${tabViolations} ocorrência(s)<br><br>
+            <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('raw-report').value); this.textContent='Relatório Copiado!';"
+                style="padding: 8px 14px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-weight: 600;">
+                Copiar Relatório Completo
+            </button>
+            <textarea id="raw-report" style="display:none;">${escapeHtml(reportText)}</textarea>
         `;
     }
 </script>

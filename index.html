@@ -1,1 +1,758 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avaliação Remota - Big Data | UNIDESC</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-hover: #1d4ed8;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #cbd5e1;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --success: #16a34a;
+        }
 
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+
+        header h1 {
+            color: var(--primary);
+            font-size: 1.6rem;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 0.95rem;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.15);
+        }
+
+        .btn {
+            display: inline-block;
+            width: 100%;
+            background-color: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 14px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-align: center;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn:disabled {
+            background-color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .security-banner {
+            background-color: #eff6ff;
+            border-left: 4px solid var(--primary);
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .status-bar {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: #1e293b;
+            color: #fff;
+            padding: 12px 18px;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            font-size: 0.9rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .badge-facil { background: #dcfce7; color: #166534; }
+        .badge-medio { background: #fef3c7; color: #92400e; }
+        .badge-dificil { background: #fee2e2; color: #991b1b; }
+
+        .question-card {
+            user-select: none; /* Impede seleção de texto para cópia */
+            -webkit-user-select: none;
+        }
+
+        .question-title {
+            font-weight: 600;
+            font-size: 1.05rem;
+            margin-bottom: 14px;
+        }
+
+        pre.code-block {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 14px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.85rem;
+            margin: 12px 0;
+            line-height: 1.45;
+        }
+
+        .options-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+
+        .option-item:hover {
+            background-color: #f8fafc;
+            border-color: var(--primary);
+        }
+
+        .option-item input[type="radio"] {
+            margin-top: 4px;
+            accent-color: var(--primary);
+            transform: scale(1.15);
+            flex-shrink: 0;
+        }
+
+        /* Modal de Alerta Anti-Cola */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.8);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: #fff;
+            max-width: 480px;
+            width: 100%;
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            border-top: 6px solid var(--danger);
+        }
+
+        .modal-box h2 {
+            color: var(--danger);
+            margin-bottom: 12px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .card { padding: 16px; }
+            header h1 { font-size: 1.3rem; }
+            .status-bar { font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- TELA 1: LOGIN DO ALUNO -->
+    <div id="login-screen" class="card">
+        <header>
+            <h1>Avaliação Remota — Big Data</h1>
+            <p>Curso Superior em Sistemas • Docente: Prof. Gabriel Rodrigues</p>
+        </header>
+
+        <div class="security-banner">
+            <strong>Regras de Integridade da Avaliação:</strong>
+            <ul style="margin-left: 20px; margin-top: 6px;">
+                <li>A prova contém <strong>12 questões</strong> (10 objetivas e 2 discursivas).</li>
+                <li>Não saia desta aba nem minimize o navegador durante a prova.</li>
+                <li>Notificações do sistema não geram penalidade, mas a troca de aba ou abertura de outros aplicativos será registrada como tentativa de consulta.</li>
+                <li>Na <strong>2ª saída de aba</strong>, a prova será encerrada e enviada automaticamente ao professor com o registro de ocorrência.</li>
+            </ul>
+        </div>
+
+        <form id="login-form">
+            <div class="form-group">
+                <label for="student-name">Nome Completo *</label>
+                <input type="text" id="student-name" required placeholder="Digite seu nome completo">
+            </div>
+            <div class="form-group">
+                <label for="student-email">E-mail Institucional ou Pessoal *</label>
+                <input type="email" id="student-email" required placeholder="seu.email@exemplo.com">
+            </div>
+            <button type="submit" class="btn">Iniciar Avaliação</button>
+        </form>
+    </div>
+
+    <!-- TELA 2: PROVA -->
+    <div id="exam-screen" class="hidden">
+        <div class="status-bar">
+            <div>
+                <strong id="display-name">Aluno</strong><br>
+                <small id="display-email" style="color: #cbd5e1;"></small>
+            </div>
+            <div style="text-align: right;">
+                <span>Alertas de Aba: <strong id="violation-counter" style="color: #fbbf24;">0 / 2</strong></span><br>
+                <small id="timer-display" style="color: #cbd5e1;">Tempo decorrido: 00:00</small>
+            </div>
+        </div>
+
+        <form id="exam-form">
+            <div id="questions-container"></div>
+
+            <div class="card">
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 14px;">
+                    Revise todas as suas respostas antes de enviar. Após o envio, não será possível refazer a avaliação.
+                </p>
+                <button type="submit" id="submit-btn" class="btn">Finalizar e Enviar Avaliação</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- TELA 3: CONFIRMAÇÃO DE ENVIO -->
+    <div id="result-screen" class="card hidden" style="text-align: center;">
+        <h2 style="color: var(--success); margin-bottom: 12px;">Avaliação Enviada com Sucesso!</h2>
+        <p id="result-summary" style="margin-bottom: 16px;"></p>
+        <div id="receipt-box" style="background: #f8fafc; padding: 16px; border-radius: 8px; text-align: left; font-size: 0.9rem; border: 1px solid var(--border);"></div>
+    </div>
+</div>
+
+<!-- MODAL DE ADVERTÊNCIA ANTI-COLA -->
+<div id="warning-modal" class="modal-overlay">
+    <div class="modal-box">
+        <h2>Alerta de Segurança!</h2>
+        <p id="warning-message" style="margin-bottom: 18px; color: var(--text);"></p>
+        <button type="button" class="btn" onclick="closeWarningModal()">Entendi, voltar para a prova</button>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // BANCO DE QUESTÕES (12 QUESTÕES INTERCALADAS: FÁCIL, MÉDIO, DIFÍCIL)
+    // =========================================================================
+    const questions = [
+        {
+            id: 1,
+            type: "mcq",
+            difficulty: "FÁCIL",
+            text: "Sobre os fundamentos de Big Data e processamento distribuído, qual é a principal característica que diferencia um ambiente de Big Data de um banco de dados SQL tradicional em um único servidor?",
+            options: [
+                "O Big Data armazena todos os dados em um único disco rígido de alta capacidade para evitar latência de rede.",
+                "O Big Data divide grandes volumes de dados em blocos menores ('fatias') e os processa em paralelo através de múltiplos nós interconectados em clusters.",
+                "O Big Data elimina a necessidade de qualquer limpeza ou tratamento de dados antes de gerar dashboards executivos.",
+                "O Big Data funciona exclusivamente com dados estruturados organizados em tabelas relacionais normalizadas."
+            ],
+            answer: "B"
+        },
+        {
+            id: 2,
+            type: "mcq",
+            difficulty: "MÉDIO",
+            text: "Uma empresa de comércio eletrônico precisa capturar milhões de eventos de cliques, sensores IoT e transações por segundo em tempo real para transportá-los ao seu cluster de processamento. Qual grupo de tecnologias atende diretamente a essa camada de mensageria e ingestão em tempo real?",
+            options: [
+                "Apache Kafka, RabbitMQ, AWS Kinesis e Google Pub/Sub.",
+                "Apache Hive, Snowflake, Google BigQuery e Trino.",
+                "HDFS, Amazon S3, Azure Blob Storage e Google Cloud Storage.",
+                "Apache Cassandra, MongoDB, PostgreSQL e MySQL."
+            ],
+            answer: "A"
+        },
+        {
+            id: 3,
+            type: "mcq",
+            difficulty: "DIFÍCIL",
+            text: "Considere a arquitetura de Data Mesh em comparação ao Data Warehouse e ao Data Lake. Qual afirmação descreve corretamente o paradigma do Data Mesh?",
+            options: [
+                "É um serviço de armazenamento de objetos em nuvem de baixo custo que substitui o HDFS em clusters Hadoop.",
+                "É um repositório centralizado onde a equipe de TI ingere dados brutos não estruturados e realiza ETL antes de liberar acesso aos usuários.",
+                "É uma abordagem arquitetural e organizacional descentralizada em que cada domínio de negócio (Vendas, RH, Financeiro) é dono de seus próprios dados e os entrega como 'dados como produto'.",
+                "É um motor de processamento em memória RAM desenvolvido para substituir consultas SQL por scripts em linguagem C."
+            ],
+            answer: "C"
+        },
+        {
+            id: 4,
+            type: "mcq",
+            difficulty: "FÁCIL",
+            text: "Nos '5 V's' que estruturam o conceito técnico de Big Data, qual V garante que os dados coletados não sejam falsos, inconsistentes ou corrompidos, evitando imprecisões nas análises?",
+            options: [
+                "Volume",
+                "Variedade",
+                "Velocidade",
+                "Veracidade"
+            ],
+            answer: "D"
+        },
+        {
+            id: 5,
+            type: "mcq",
+            difficulty: "MÉDIO",
+            text: "Analise o comportamento do HDFS (Hadoop Distributed File System). Quando um arquivo gigantesco é salvo no HDFS, como o sistema gerencia esse armazenamento?",
+            options: [
+                "Compacta o arquivo em formato JSON e o envia diretamente para a memória RAM de um único nó mestre.",
+                "Fatia o arquivo em blocos menores e os distribui entre dezenas ou centenas de servidores locais interconectados para armazenamento e processamento paralelo.",
+                "Converte automaticamente arquivos de vídeo e áudio em tabelas relacionais antes de gravá-los no disco.",
+                "Transfere os dados exclusivamente para bancos NoSQL orientados a documentos como o MongoDB."
+            ],
+            answer: "B"
+        },
+        {
+            id: 6,
+            type: "mcq",
+            difficulty: "DIFÍCIL",
+            text: "Observe o trecho de código em Python inspirado na atividade prática de simulação de arquiteturas de dados:",
+            code: `data_lake_bruto = [
+    {"id_venda": 101, "canal": "Site", "valor": 150.00, "status": "Concluida"},
+    {"id_venda": 102, "canal": "App", "valor": 80.00, "status": "Cancelada"},
+    {"id_venda": 103, "canal": "Loja Fisica", "valor": 300.00, "status": "Concluida"},
+    {"id_venda": 104, "canal": "Site", "valor": None, "status": "Erro no Pagamento"},
+    {"id_venda": 105, "canal": "App", "valor": 200.00, "status": "Concluida"}
+]
+
+data_warehouse = []
+for registro in data_lake_bruto:
+    if registro["status"] == "Concluida" and registro["valor"] is not None:
+        data_warehouse.append({
+            "id": registro["id_venda"],
+            "origem": registro["canal"].upper(),
+            "valor_faturado": registro["valor"]
+        })`,
+            textAfterCode: "Com base na lógica implementada e nos conceitos estudados, o que essa transição representa?",
+            options: [
+                "A ingestão de dados brutos sem validação do Data Warehouse para o Data Lake, mantendo registros nulos e cancelados.",
+                "O processo de limpeza, filtragem de inconsistências e estruturação dos dados brutos do Data Lake para alimentar o Data Warehouse com informações validadas (totalizando R$ 650,00).",
+                "A descentralização dos domínios de Logística e Marketing utilizando o protocolo REST de uma API pública.",
+                "O particionamento físico de blocos no HDFS utilizando processamento distribuído em memória RAM com Apache Flink."
+            ],
+            answer: "B"
+        },
+        {
+            id: 7,
+            type: "mcq",
+            difficulty: "FÁCIL",
+            text: "Sobre os ecossistemas de nuvem estudados, qual serviço da Google é um Data Warehouse totalmente gerenciado e serverless, onde não é necessário configurar servidores, discos ou memória para rodar consultas SQL em alta velocidade?",
+            options: [
+                "Google Cloud BigQuery",
+                "Amazon S3",
+                "Apache Kafka",
+                "RabbitMQ"
+            ],
+            answer: "A"
+        },
+        {
+            id: 8,
+            type: "mcq",
+            difficulty: "MÉDIO",
+            text: "Qual é a diferença fundamental entre plataformas como Apache Spark / Flink e motores como Trino / Presto / Apache Hive?",
+            options: [
+                "Apache Spark e Flink são plataformas de mensageria para IoT, enquanto Trino e Hive são bancos NoSQL orientados a grafos.",
+                "Apache Spark e Flink processam e transformam grandes volumes de dados na memória RAM de múltiplos nós (usando Python, Scala ou SQL), enquanto Trino, Presto e Hive atuam como motores de consulta SQL analítica sobre petabytes de dados.",
+                "Trino e Presto funcionam apenas em servidores locais sem rede, enquanto Apache Spark funciona exclusivamente na AWS.",
+                "Não há diferença técnica: todos são serviços de Object Storage concorrentes do Azure Blob Storage."
+            ],
+            answer: "B"
+        },
+        {
+            id: 9,
+            type: "mcq",
+            difficulty: "DIFÍCIL",
+            text: "No fluxo de 'Agregações Avançadas e Integração via API' em ecossistemas de nuvem, uma equipe precisa consumir dados externos e gerar indicadores executivos. Qual é a sequência correta das etapas desse pipeline?",
+            options: [
+                "1) Gerar gráficos no Power BI diretamente da API; 2) Converter o dashboard em JSON bruto; 3) Descartar o uso de Pandas ou Spark.",
+                "1) Ingestão via API REST capturando dados brutos (geralmente em formato JSON) de fontes externas; 2) Agregação, limpeza e sumarização em ambientes como Pandas ou Spark; 3) Disponibilização para consumo via rotinas Python, gráficos ou ferramentas de BI.",
+                "1) Armazenar dados estruturados no Data Warehouse; 2) Enviar os dados limpos via API para o Data Lake bruto; 3) Apagar as métricas estatísticas.",
+                "1) Configurar servidores físicos no Google BigQuery; 2) Executar consultas SQL no RabbitMQ; 3) Exportar para o HDFS."
+            ],
+            answer: "B"
+        },
+        {
+            id: 10,
+            type: "mcq",
+            difficulty: "FÁCIL",
+            text: "Qual plataforma analítica unificada da Microsoft combina o conceito de Data Warehouse com ferramentas de integração de dados (ETL/ELT) e análise de Data Lake em uma mesma interface, permitindo consultas via SQL ou Apache Spark?",
+            options: [
+                "Amazon Redshift",
+                "Azure Synapse Analytics",
+                "Apache Cassandra",
+                "Google Pub/Sub"
+            ],
+            answer: "B"
+        },
+        {
+            id: 11,
+            type: "essay",
+            difficulty: "MÉDIO",
+            text: "QUESTÃO DISCURSIVA 1: Explique a diferença arquitetural entre Data Warehouse e Data Lake quanto ao formato dos dados recebidos (estruturados vs. não estruturados), ao momento/forma de limpeza e cite um exemplo de serviço em nuvem adequado para cada um deles."
+        },
+        {
+            id: 12,
+            type: "essay",
+            difficulty: "DIFÍCIL",
+            text: "QUESTÃO DISCURSIVA 2: Um grande varejista possui sistemas independentes de Vendas, Logística e Marketing. Explique como a abordagem de Data Mesh resolveria o gargalo de uma equipe centralizada de TI e descreva como o conceito de 'dados como produto' permite cruzar informações entre esses domínios na prática."
+        }
+    ];
+
+    // =========================================================================
+    // CONTROLE DE ESTADO E SEGURANÇA ANTI-COLA
+    // =========================================================================
+    let studentName = "";
+    let studentEmail = "";
+    let examStarted = false;
+    let examSubmitted = false;
+    let tabViolations = 0;
+    const MAX_VIOLATIONS = 2;
+    let violationLogs = [];
+    let startTime = null;
+    let timerInterval = null;
+
+    const loginScreen = document.getElementById("login-screen");
+    const examScreen = document.getElementById("exam-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const questionsContainer = document.getElementById("questions-container");
+
+    // Renderiza as questões na tela
+    function renderQuestions() {
+        questionsContainer.innerHTML = "";
+        questions.forEach((q) => {
+            const card = document.createElement("div");
+            card.className = "card question-card";
+
+            const badgeClass =
+                q.difficulty === "FÁCIL" ? "badge-facil" :
+                q.difficulty === "MÉDIO" ? "badge-medio" : "badge-dificil";
+
+            let html = `
+                <span class="badge ${badgeClass}">Nível: ${q.difficulty}</span>
+                <div class="question-title">Questão ${q.id}. ${q.text}</div>
+            `;
+
+            if (q.code) {
+                html += `<pre class="code-block">${escapeHtml(q.code)}</pre>`;
+            }
+            if (q.textAfterCode) {
+                html += `<div class="question-title" style="margin-top: 10px;">${q.textAfterCode}</div>`;
+            }
+
+            if (q.type === "mcq") {
+                const letters = ["A", "B", "C", "D"];
+                html += `<ul class="options-list">`;
+                q.options.forEach((opt, idx) => {
+                    const letter = letters[idx];
+                    html += `
+                        <li>
+                            <label class="option-item">
+                                <input type="radio" name="q_${q.id}" value="${letter}" required>
+                                <span><strong>${letter})</strong> ${opt}</span>
+                            </label>
+                        </li>
+                    `;
+                });
+                html += `</ul>`;
+            } else {
+                html += `
+                    <div class="form-group">
+                        <textarea name="q_${q.id}" rows="5" required placeholder="Digite sua resposta discursiva de forma clara e fundamentada..."></textarea>
+                    </div>
+                `;
+            }
+
+            card.innerHTML = html;
+            questionsContainer.appendChild(card);
+        });
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Login do aluno
+    document.getElementById("login-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        studentName = document.getElementById("student-name").value.trim();
+        studentEmail = document.getElementById("student-email").value.trim();
+
+        if (!studentName || !studentEmail) return;
+
+        document.getElementById("display-name").textContent = studentName;
+        document.getElementById("display-email").textContent = studentEmail;
+
+        renderQuestions();
+        loginScreen.classList.add("hidden");
+        examScreen.classList.remove("hidden");
+
+        examStarted = true;
+        startTime = new Date();
+        startTimer();
+    });
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            const now = new Date();
+            const diff = Math.floor((now - startTime) / 1000);
+            const mins = String(Math.floor(diff / 60)).padStart(2, "0");
+            const secs = String(diff % 60).padStart(2, "0");
+            document.getElementById("timer-display").textContent = `Tempo decorrido: ${mins}:${secs}`;
+        }, 1000);
+    }
+
+    // =========================================================================
+    // SEGURANÇA ANTI-COLA EXCLUSIVA PARA TROCA DE ABA / OCULTAÇÃO DE PÁGINA
+    // Usa estritamente document.visibilityState === 'hidden' (Page Visibility API).
+    // Notificações do SO, alertas de bateria ou pop-ups não disparam este evento.
+    // =========================================================================
+    document.addEventListener("visibilitychange", function () {
+        if (!examStarted || examSubmitted) return;
+
+        if (document.visibilityState === "hidden") {
+            tabViolations++;
+            const timestamp = new Date().toLocaleTimeString("pt-BR");
+            violationLogs.push(`Saída de aba #${tabViolations} às ${timestamp}`);
+
+            const counterEl = document.getElementById("violation-counter");
+            counterEl.textContent = `${tabViolations} / ${MAX_VIOLATIONS}`;
+            counterEl.style.color = "#ef4444";
+
+            if (tabViolations < MAX_VIOLATIONS) {
+                document.getElementById("warning-message").innerHTML =
+                    `Foi detectado que você saiu da aba da avaliação às <strong>${timestamp}</strong>.<br><br>` +
+                    `Esta é a sua <strong>1ª advertência</strong>. Caso saia da aba novamente, a avaliação será encerrada e enviada automaticamente ao docente.`;
+                document.getElementById("warning-modal").style.display = "flex";
+            } else {
+                // 2ª violação: encerra e envia imediatamente
+                document.getElementById("warning-modal").style.display = "none";
+                submitExam(true);
+            }
+        }
+    });
+
+    // Bloqueia apenas atalhos de cópia/recorte de enunciados sem interferir no sistema
+    document.addEventListener("copy", function (e) {
+        if (examStarted && !examSubmitted) {
+            e.preventDefault();
+        }
+    });
+
+    function closeWarningModal() {
+        document.getElementById("warning-modal").style.display = "none";
+    }
+
+    // =========================================================================
+    // ENVIO DA AVALIAÇÃO PARA gabriel.rodrigues@unidesc.edu.br (GITHUB PAGES)
+    // =========================================================================
+    document.getElementById("exam-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        submitExam(false);
+    });
+
+    async function submitExam(forcedBySecurity) {
+        if (examSubmitted) return;
+        examSubmitted = true;
+        clearInterval(timerInterval);
+
+        const submitBtn = document.getElementById("submit-btn");
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Enviando respostas ao docente...";
+        }
+
+        let correctCount = 0;
+        const totalMcq = questions.filter(q => q.type === "mcq").length;
+        let reportLines = [];
+
+        reportLines.push(`=== RELATÓRIO DE AVALIAÇÃO REMOTA - BIG DATA ===`);
+        reportLines.push(`Aluno: ${studentName}`);
+        reportLines.push(`E-mail do Aluno: ${studentEmail}`);
+        reportLines.push(`Data/Hora de Envio: ${new Date().toLocaleString("pt-BR")}`);
+        reportLines.push(`Status de Envio: ${forcedBySecurity ? "ENCERRADA AUTOMATICAMENTE POR VIOLAÇÃO DE ABA (2/2)" : "FINALIZADA NORMALMENTE PELO ALUNO"}`);
+        reportLines.push(`Ocorrências de Saída de Aba: ${tabViolations} (${violationLogs.length > 0 ? violationLogs.join(" | ") : "Nenhuma"})`);
+        reportLines.push(`--------------------------------------------------\n`);
+
+        questions.forEach((q) => {
+            if (q.type === "mcq") {
+                const selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                const studentAns = selected ? selected.value : "NÃO RESPONDIDA";
+                const isCorrect = studentAns === q.answer;
+                if (isCorrect) correctCount++;
+
+                reportLines.push(`Questão ${q.id} [${q.difficulty} - Objetiva]:`);
+                reportLines.push(`   Resposta do Aluno: ${studentAns} | Gabarito: ${q.answer} -> ${isCorrect ? "CORRETA" : "INCORRETA"}`);
+            } else {
+                const textarea = document.querySelector(`textarea[name="q_${q.id}"]`);
+                const essayAns = textarea && textarea.value.trim() ? textarea.value.trim() : "NÃO RESPONDIDA";
+                reportLines.push(`\nQuestão ${q.id} [${q.difficulty} - Discursiva]:`);
+                reportLines.push(`   Enunciado: ${q.text}`);
+                reportLines.push(`   Resposta do Aluno:\n   "${essayAns}"`);
+            }
+        });
+
+        const scoreSummary = `Acertos nas questões objetivas: ${correctCount} de ${totalMcq} (aguardando correção das 2 discursivas pelo docente).`;
+        reportLines.unshift(scoreSummary + "\n");
+
+        const fullReportText = reportLines.join("\n");
+
+        // Envio via FormSubmit (compatível com hospedagem estática GitHub Pages)
+        const payload = {
+            _subject: `Prova Big Data - ${studentName} (${correctCount}/${totalMcq} obj.)`,
+            _replyto: studentEmail,
+            _template: "box",
+            _captcha: "false",
+            Aluno: studentName,
+            Email_Aluno: studentEmail,
+            Nota_Objetivas: `${correctCount} de ${totalMcq}`,
+            Seguranca_AntiCola: forcedBySecurity
+                ? `BLOQUEADA POR SAÍDA DE ABA (${violationLogs.join(", ")})`
+                : `Normal (${tabViolations} alerta(s))`,
+            Relatorio_Completo: fullReportText
+        };
+
+        try {
+            const response = await fetch("https://formsubmit.co/ajax/gabriel.rodrigues@unidesc.edu.br", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error("Falha no envio HTTP");
+            }
+
+            showConfirmationScreen(forcedBySecurity, correctCount, totalMcq, fullReportText, true);
+        } catch (error) {
+            // Fallback caso o aluno esteja com bloqueador de rede para o endpoint AJAX
+            showConfirmationScreen(forcedBySecurity, correctCount, totalMcq, fullReportText, false);
+        }
+    }
+
+    function showConfirmationScreen(forced, correctCount, totalMcq, reportText, sentOk) {
+        examScreen.classList.add("hidden");
+        resultScreen.classList.remove("hidden");
+
+        const summaryEl = document.getElementById("result-summary");
+        if (forced) {
+            summaryEl.innerHTML = `<strong style="color: var(--danger);">A avaliação foi encerrada automaticamente após a 2ª saída de aba.</strong><br>` +
+                `Suas respostas registradas até o momento foram encaminhadas para <strong>gabriel.rodrigues@unidesc.edu.br</strong>.`;
+        } else if (sentOk) {
+            summaryEl.innerHTML = `Parabéns, <strong>${escapeHtml(studentName)}</strong>! Suas respostas foram enviadas com sucesso para o e-mail do docente (<strong>gabriel.rodrigues@unidesc.edu.br</strong>).`;
+        } else {
+            const mailtoLink = `mailto:gabriel.rodrigues@unidesc.edu.br?subject=${encodeURIComponent("Prova Big Data - " + studentName)}&body=${encodeURIComponent(reportText)}`;
+            summaryEl.innerHTML = `<strong style="color: var(--warning);">Houve uma instabilidade na rede ao enviar automaticamente.</strong><br>` +
+                `Clique no botão abaixo para concluir o envio pelo seu aplicativo de e-mail:<br><br>` +
+                `<a href="${mailtoLink}" class="btn" style="max-width: 320px;">Enviar E-mail Manualmente</a>`;
+        }
+
+        document.getElementById("receipt-box").innerHTML = `
+            <strong>Comprovante de Entrega:</strong><br>
+            • <strong>Aluno:</strong> ${escapeHtml(studentName)} (${escapeHtml(studentEmail)})<br>
+            • <strong>Desempenho Preliminar (Objetivas):</strong> ${correctCount} de ${totalMcq} questões corretas<br>
+            • <strong>Questões Discursivas (11 e 12):</strong> Enviadas para correção manual do docente<br>
+            • <strong>Registro de Integridade:</strong> ${tabViolations} ocorrência(s) de troca de aba
+        `;
+    }
+</script>
+
+</body>
+</html>

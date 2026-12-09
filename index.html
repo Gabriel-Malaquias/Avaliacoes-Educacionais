@@ -14,7 +14,6 @@
             --text-muted: #64748b;
             --border: #cbd5e1;
             --danger: #dc2626;
-            --warning: #d97706;
             --success: #16a34a;
         }
 
@@ -106,7 +105,6 @@
             cursor: pointer;
             transition: background-color 0.2s;
             text-align: center;
-            text-decoration: none;
         }
 
         .btn:hover {
@@ -212,7 +210,6 @@
             flex-shrink: 0;
         }
 
-        /* Modal de Alerta Anti-Cola */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -267,7 +264,7 @@
                 <li>A prova contém <strong>12 questões</strong> (10 objetivas e 2 discursivas).</li>
                 <li>Não saia desta aba nem minimize o navegador durante a prova.</li>
                 <li>Notificações do sistema não geram penalidade, mas a troca de aba ou abertura de outros aplicativos será registrada como tentativa de consulta.</li>
-                <li>Na <strong>2ª saída de aba</strong>, a prova será encerrada e enviada automaticamente ao professor com o registro de ocorrência.</li>
+                <li>Na <strong>2ª saída de aba</strong>, a prova será encerrada e enviada automaticamente ao docente.</li>
             </ul>
         </div>
 
@@ -305,13 +302,14 @@
                     Revise todas as suas respostas antes de enviar. Após o envio, não será possível refazer a avaliação.
                 </p>
                 <button type="submit" id="submit-btn" class="btn">Finalizar e Enviar Avaliação</button>
+                <p id="error-feedback" style="color: var(--danger); font-weight: 600; margin-top: 12px; display: none; text-align: center;"></p>
             </div>
         </form>
     </div>
 
-    <!-- TELA 3: CONFIRMAÇÃO DE ENVIO -->
+    <!-- TELA 3: CONFIRMAÇÃO NEUTRA (SEM EXPOSIÇÃO DE GABARITO OU NOTA) -->
     <div id="result-screen" class="card hidden" style="text-align: center;">
-        <h2 id="result-title" style="color: var(--success); margin-bottom: 12px;">Avaliação Processada!</h2>
+        <h2 id="result-title" style="color: var(--success); margin-bottom: 12px;">Avaliação Enviada com Sucesso!</h2>
         <p id="result-summary" style="margin-bottom: 16px;"></p>
         <div id="receipt-box" style="background: #f8fafc; padding: 16px; border-radius: 8px; text-align: left; font-size: 0.9rem; border: 1px solid var(--border);"></div>
     </div>
@@ -328,12 +326,12 @@
 
 <script>
     // =========================================================================
-    // CONFIGURAÇÃO DO E-MAIL DO DOCENTE (ALTERE PARA O SEU GMAIL PESSOAL)
+    // COLE AQUI A URL DO SEU GOOGLE APPS SCRIPT (/exec)
     // =========================================================================
-    const DOCENTE_EMAIL = "gmalaquias166@gmail.com";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxBcZCTzNIW-TwfATZLhYBigYHK-6CpQYBkx99qKRQReOIuAcYKyvzAR-4-rlHcH-4/exec";
 
     // =========================================================================
-    // BANCO DE QUESTÕES (12 QUESTÕES INTERCALADAS: FÁCIL, MÉDIO, DIFÍCIL)
+    // QUESTÕES SEM GABARITO NO FRONT-END (CORREÇÃO EXCLUSIVA NO SERVIDOR)
     // =========================================================================
     const questions = [
         {
@@ -346,8 +344,7 @@
                 "O Big Data divide grandes volumes de dados em blocos menores ('fatias') e os processa em paralelo através de múltiplos nós interconectados em clusters.",
                 "O Big Data elimina a necessidade de qualquer limpeza ou tratamento de dados antes de gerar dashboards executivos.",
                 "O Big Data funciona exclusivamente com dados estruturados organizados em tabelas relacionais normalizadas."
-            ],
-            answer: "B"
+            ]
         },
         {
             id: 2,
@@ -359,8 +356,7 @@
                 "Apache Hive, Snowflake, Google BigQuery e Trino.",
                 "HDFS, Amazon S3, Azure Blob Storage e Google Cloud Storage.",
                 "Apache Cassandra, MongoDB, PostgreSQL e MySQL."
-            ],
-            answer: "A"
+            ]
         },
         {
             id: 3,
@@ -372,8 +368,7 @@
                 "É um repositório centralizado onde a equipe de TI ingere dados brutos não estruturados e realiza ETL antes de liberar acesso aos usuários.",
                 "É uma abordagem arquitetural e organizacional descentralizada em que cada domínio de negócio (Vendas, RH, Financeiro) é dono de seus próprios dados e os entrega como 'dados como produto'.",
                 "É um motor de processamento em memória RAM desenvolvido para substituir consultas SQL por scripts em linguagem C."
-            ],
-            answer: "C"
+            ]
         },
         {
             id: 4,
@@ -385,8 +380,7 @@
                 "Variedade",
                 "Velocidade",
                 "Veracidade"
-            ],
-            answer: "D"
+            ]
         },
         {
             id: 5,
@@ -398,8 +392,7 @@
                 "Fatia o arquivo em blocos menores e os distribui entre dezenas ou centenas de servidores locais interconectados para armazenamento e processamento paralelo.",
                 "Converte automaticamente arquivos de vídeo e áudio em tabelas relacionais antes de gravá-los no disco.",
                 "Transfere os dados exclusivamente para bancos NoSQL orientados a documentos como o MongoDB."
-            ],
-            answer: "B"
+            ]
         },
         {
             id: 6,
@@ -428,8 +421,7 @@ for registro in data_lake_bruto:
                 "O processo de limpeza, filtragem de inconsistências e estruturação dos dados brutos do Data Lake para alimentar o Data Warehouse com informações validadas (totalizando R$ 650,00).",
                 "A descentralização dos domínios de Logística e Marketing utilizando o protocolo REST de uma API pública.",
                 "O particionamento físico de blocos no HDFS utilizando processamento distribuído em memória RAM com Apache Flink."
-            ],
-            answer: "B"
+            ]
         },
         {
             id: 7,
@@ -441,8 +433,7 @@ for registro in data_lake_bruto:
                 "Amazon S3",
                 "Apache Kafka",
                 "RabbitMQ"
-            ],
-            answer: "A"
+            ]
         },
         {
             id: 8,
@@ -454,8 +445,7 @@ for registro in data_lake_bruto:
                 "Apache Spark e Flink processam e transformam grandes volumes de dados na memória RAM de múltiplos nós (usando Python, Scala ou SQL), enquanto Trino, Presto e Hive atuam como motores de consulta SQL analítica sobre petabytes de dados.",
                 "Trino e Presto funcionam apenas em servidores locais sem rede, enquanto Apache Spark funciona exclusivamente na AWS.",
                 "Não há diferença técnica: todos são serviços de Object Storage concorrentes do Azure Blob Storage."
-            ],
-            answer: "B"
+            ]
         },
         {
             id: 9,
@@ -467,8 +457,7 @@ for registro in data_lake_bruto:
                 "1) Ingestão via API REST capturando dados brutos (geralmente em formato JSON) de fontes externas; 2) Agregação, limpeza e sumarização em ambientes como Pandas ou Spark; 3) Disponibilização para consumo via rotinas Python, gráficos ou ferramentas de BI.",
                 "1) Armazenar dados estruturados no Data Warehouse; 2) Enviar os dados limpos via API para o Data Lake bruto; 3) Apagar as métricas estatísticas.",
                 "1) Configurar servidores físicos no Google BigQuery; 2) Executar consultas SQL no RabbitMQ; 3) Exportar para o HDFS."
-            ],
-            answer: "B"
+            ]
         },
         {
             id: 10,
@@ -480,8 +469,7 @@ for registro in data_lake_bruto:
                 "Azure Synapse Analytics",
                 "Apache Cassandra",
                 "Google Pub/Sub"
-            ],
-            answer: "B"
+            ]
         },
         {
             id: 11,
@@ -497,9 +485,6 @@ for registro in data_lake_bruto:
         }
     ];
 
-    // =========================================================================
-    // CONTROLE DE ESTADO E SEGURANÇA ANTI-COLA
-    // =========================================================================
     let studentName = "";
     let studentEmail = "";
     let examStarted = false;
@@ -600,16 +585,14 @@ for registro in data_lake_bruto:
         }, 1000);
     }
 
-    // =========================================================================
-    // SEGURANÇA ANTI-COLA EXCLUSIVA PARA TROCA DE ABA / OCULTAÇÃO DE PÁGINA
-    // =========================================================================
+    // Segurança Anti-Cola exclusiva para saída/ocultação de aba
     document.addEventListener("visibilitychange", function () {
         if (!examStarted || examSubmitted) return;
 
         if (document.visibilityState === "hidden") {
             tabViolations++;
             const timestamp = new Date().toLocaleTimeString("pt-BR");
-            violationLogs.push(`Saída de aba #${tabViolations} às ${timestamp}`);
+            violationLogs.push(`Saída #${tabViolations} às ${timestamp}`);
 
             const counterEl = document.getElementById("violation-counter");
             counterEl.textContent = `${tabViolations} / ${MAX_VIOLATIONS}`;
@@ -637,9 +620,6 @@ for registro in data_lake_bruto:
         document.getElementById("warning-modal").style.display = "none";
     }
 
-    // =========================================================================
-    // ENVIO DA AVALIAÇÃO COM TIMEOUT E FALLBACK GARANTIDO (GITHUB PAGES)
-    // =========================================================================
     document.getElementById("exam-form").addEventListener("submit", function (e) {
         e.preventDefault();
         submitExam(false);
@@ -647,155 +627,83 @@ for registro in data_lake_bruto:
 
     async function submitExam(forcedBySecurity) {
         if (examSubmitted) return;
-        examSubmitted = true;
-        clearInterval(timerInterval);
 
         const submitBtn = document.getElementById("submit-btn");
+        const errorFeedback = document.getElementById("error-feedback");
+        errorFeedback.style.display = "none";
+
         if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.textContent = "Processando envio...";
+            submitBtn.textContent = "Enviando avaliação com segurança...";
         }
 
-        let correctCount = 0;
-        const totalMcq = questions.filter(q => q.type === "mcq").length;
-        let reportLines = [];
-
-        reportLines.push(`=== RELATÓRIO DE AVALIAÇÃO REMOTA - BIG DATA ===`);
-        reportLines.push(`Aluno: ${studentName}`);
-        reportLines.push(`E-mail do Aluno: ${studentEmail}`);
-        reportLines.push(`Data/Hora de Envio: ${new Date().toLocaleString("pt-BR")}`);
-        reportLines.push(`Status: ${forcedBySecurity ? "ENCERRADA POR VIOLAÇÃO DE ABA (2/2)" : "FINALIZADA PELO ALUNO"}`);
-        reportLines.push(`Ocorrências de Saída de Aba: ${tabViolations} (${violationLogs.length > 0 ? violationLogs.join(" | ") : "Nenhuma"})`);
-        reportLines.push(`--------------------------------------------------\n`);
-
+        const respostasColetadas = {};
         questions.forEach((q) => {
             if (q.type === "mcq") {
                 const selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
-                const studentAns = selected ? selected.value : "NÃO RESPONDIDA";
-                const isCorrect = studentAns === q.answer;
-                if (isCorrect) correctCount++;
-
-                reportLines.push(`Questão ${q.id} [${q.difficulty}]: Resp: ${studentAns} | Gabarito: ${q.answer} (${isCorrect ? "OK" : "X"})`);
+                respostasColetadas["q_" + q.id] = selected ? selected.value : "";
             } else {
                 const textarea = document.querySelector(`textarea[name="q_${q.id}"]`);
-                const essayAns = textarea && textarea.value.trim() ? textarea.value.trim() : "NÃO RESPONDIDA";
-                reportLines.push(`\nQuestão ${q.id} [${q.difficulty} - Discursiva]:\n${essayAns}`);
+                respostasColetadas["q_" + q.id] = textarea ? textarea.value.trim() : "";
             }
         });
 
-        const scoreSummary = `Objetivas: ${correctCount}/${totalMcq} acertos.`;
-        reportLines.unshift(scoreSummary + "\n");
-        const fullReportText = reportLines.join("\n");
-
-        const fields = {
-            _subject: `Prova Big Data - ${studentName} (${correctCount}/${totalMcq})`,
-            _replyto: studentEmail,
-            _template: "box",
-            _captcha: "false",
-            Aluno: studentName,
-            Email_Aluno: studentEmail,
-            Nota_Objetivas: `${correctCount} de ${totalMcq}`,
-            Seguranca: forcedBySecurity ? `BLOQUEADA (${violationLogs.join(", ")})` : `Normal (${tabViolations} alerta(s))`,
-            Relatorio: fullReportText
+        const payload = {
+            aluno: studentName,
+            email: studentEmail,
+            statusEnvio: forcedBySecurity ? "ENCERRADA AUTOMATICAMENTE (2ª SAÍDA DE ABA)" : "FINALIZADA PELO ALUNO",
+            violacoes: `${tabViolations} (${violationLogs.length > 0 ? violationLogs.join(" | ") : "Nenhuma"})`,
+            respostas: respostasColetadas
         };
 
-        // Timeout rígido de 6 segundos para jamais travar o botão
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 6000);
-
-        let ajaxSuccess = false;
-        let errorReason = "";
-
         try {
-            const response = await fetch(`https://formsubmit.co/ajax/${DOCENTE_EMAIL}`, {
+            // text/plain evita preflight OPTIONS do CORS no Google Apps Script
+            const response = await fetch(APPS_SCRIPT_URL, {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json",
-                    "Accept": "application/json"
+                    "Content-Type": "text/plain;charset=utf-8"
                 },
-                body: JSON.stringify(fields),
-                signal: controller.signal
+                body: JSON.stringify(payload)
             });
 
-            clearTimeout(timeoutId);
-            const data = await response.json();
+            const result = await response.json();
 
-            if (response.ok && (data.success === "true" || data.success === true)) {
-                ajaxSuccess = true;
-            } else {
-                errorReason = data.message || "Ativação pendente no e-mail do docente.";
+            if (result.status !== "ok") {
+                throw new Error(result.mensagem || "Erro ao processar no servidor.");
             }
-        } catch (err) {
-            clearTimeout(timeoutId);
-            errorReason = err.name === "AbortError"
-                ? "Tempo limite excedido (rede lenta ou bloqueio)."
-                : "Falha de conexão com servidor de envio.";
-            // Dispara envio alternativo via POST nativo em iframe oculto
-            sendViaHiddenForm(fields);
-        }
 
-        showConfirmationScreen(forcedBySecurity, correctCount, totalMcq, fullReportText, ajaxSuccess, errorReason);
+            examSubmitted = true;
+            clearInterval(timerInterval);
+            showNeutralConfirmation(forcedBySecurity);
+
+        } catch (error) {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Tentar Enviar Novamente";
+            }
+            errorFeedback.textContent = "Não foi possível conectar ao servidor de envio. Verifique sua internet e clique em 'Tentar Enviar Novamente'.";
+            errorFeedback.style.display = "block";
+        }
     }
 
-    function sendViaHiddenForm(fields) {
-        const iframeName = "hidden_submit_frame";
-        let iframe = document.getElementById(iframeName);
-        if (!iframe) {
-            iframe = document.createElement("iframe");
-            iframe.id = iframeName;
-            iframe.name = iframeName;
-            iframe.style.display = "none";
-            document.body.appendChild(iframe);
-        }
-
-        const form = document.createElement("form");
-        form.method = "POST";
-        form.action = `https://formsubmit.co/${DOCENTE_EMAIL}`;
-        form.target = iframeName;
-
-        for (const [key, value] of Object.entries(fields)) {
-            const input = document.createElement("input");
-            input.type = "hidden";
-            input.name = key;
-            input.value = value;
-            form.appendChild(input);
-        }
-
-        document.body.appendChild(form);
-        form.submit();
-    }
-
-    function showConfirmationScreen(forced, correctCount, totalMcq, reportText, sentOk, errorReason) {
+    function showNeutralConfirmation(forced) {
         examScreen.classList.add("hidden");
         resultScreen.classList.remove("hidden");
 
-        const titleEl = document.getElementById("result-title");
         const summaryEl = document.getElementById("result-summary");
-        const mailtoLink = `mailto:${DOCENTE_EMAIL}?subject=${encodeURIComponent("Prova Big Data - " + studentName)}&body=${encodeURIComponent(reportText)}`;
-
-        if (sentOk) {
-            titleEl.textContent = "Avaliação Enviada com Sucesso!";
-            titleEl.style.color = "var(--success)";
-            summaryEl.innerHTML = `O relatório completo foi encaminhado automaticamente para <strong>${DOCENTE_EMAIL}</strong>.`;
+        if (forced) {
+            summaryEl.innerHTML = `<strong style="color: var(--danger);">Avaliação encerrada automaticamente após a 2ª saída de aba.</strong><br>` +
+                `Suas respostas registradas até o momento foram encaminhadas ao docente para correção.`;
         } else {
-            titleEl.textContent = "Ação Necessária para Concluir o Envio";
-            titleEl.style.color = "var(--warning)";
-            summaryEl.innerHTML = `<strong>Motivo:</strong> ${escapeHtml(errorReason)}<br>` +
-                `Clique no botão abaixo para disparar a prova pelo seu aplicativo de e-mail:<br><br>` +
-                `<a href="${mailtoLink}" class="btn" style="max-width: 340px; margin-bottom: 10px;">Abrir E-mail e Enviar Prova</a>`;
+            summaryEl.innerHTML = `Suas respostas foram registradas e enviadas diretamente ao docente.<br>` +
+                `O resultado estará disponível após a correção das questões discursivas.`;
         }
 
         document.getElementById("receipt-box").innerHTML = `
-            <strong>Comprovante da Avaliação:</strong><br>
+            <strong>Protocolo de Entrega:</strong><br>
             • <strong>Aluno:</strong> ${escapeHtml(studentName)} (${escapeHtml(studentEmail)})<br>
-            • <strong>Objetivas:</strong> ${correctCount} de ${totalMcq} acertos<br>
-            • <strong>Discursivas:</strong> 2 questões registradas<br>
-            • <strong>Saídas de aba:</strong> ${tabViolations} ocorrência(s)<br><br>
-            <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('raw-report').value); this.textContent='Relatório Copiado!';"
-                style="padding: 8px 14px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-weight: 600;">
-                Copiar Relatório Completo
-            </button>
-            <textarea id="raw-report" style="display:none;">${escapeHtml(reportText)}</textarea>
+            • <strong>Data/Hora:</strong> ${new Date().toLocaleString("pt-BR")}<br>
+            • <strong>Status:</strong> Recebido pelo servidor do docente
         `;
     }
 </script>

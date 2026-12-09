@@ -662,7 +662,6 @@ for registro in data_lake_bruto:
         };
 
         try {
-            // mode: 'no-cors' permite o envio POST ao Google Apps Script sem bloqueio no redirecionamento 302
             await fetch(APPS_SCRIPT_URL, {
                 method: "POST",
                 mode: "no-cors",
@@ -675,7 +674,6 @@ for registro in data_lake_bruto:
             examSubmitted = true;
             clearInterval(timerInterval);
             showNeutralConfirmation(forcedBySecurity);
-
         } catch (error) {
             if (submitBtn) {
                 submitBtn.disabled = false;
@@ -683,7 +681,7 @@ for registro in data_lake_bruto:
             }
             errorFeedback.textContent = "Sem conexão com a internet. Verifique sua rede e clique em 'Tentar Enviar Novamente'.";
             errorFeedback.style.display = "block";
-        }
+        }    
     }
     function showNeutralConfirmation(forced) {
         examScreen.classList.add("hidden");
